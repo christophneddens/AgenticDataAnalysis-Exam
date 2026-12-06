@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 import structlog
-from backend.api import auth
+from backend.api import auth, datasets, sessions, tasks
 from backend.db import models  # noqa: F401 - registers models before create_all
 from backend.db.database import Base, engine
 
@@ -118,7 +118,6 @@ def get_metrics():
 
 
 app.include_router(auth.router)
-from backend.api import datasets, sessions
-
 app.include_router(datasets.router)
 app.include_router(sessions.router)
+app.include_router(tasks.router)
