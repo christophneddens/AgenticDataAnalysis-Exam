@@ -1,6 +1,7 @@
 # Architecture Analysis: DataStream AI POC
 
 ## 1. Current architecture
+The current POC runs as a single Streamlit process serving browser visitors directly without authentication or multi-tenant isolation. Within that process, the UI page (Pages/python_visualisation_agent.py) coordinates the agent and executes Python code directly via exec (Pages/graph/tools.py) while calling the external LLM API (Groq). Transient runtime data lives in memory (st.session_state and persistent_vars), whereas files and generated artifacts are written to local disk (uploads/, images/, and data_dictionary.json). Because everything shares one server process and local filesystem, restarts lose in-memory state and concurrent users share data.
 
 ## 2. The five risks: experiments and findings
 
@@ -70,9 +71,57 @@ Impact in production: Across 500 client companies, arbitrary code execution can 
 Fix: Run code inside isolated, resource-limited sandboxes/containers without .env/secret access and manage secrets securely
 
 ## 3. Technology stack (current and target)
+Current	Target
+Streamlit (single process, UI + logic)	Streamlit (thin frontend / screens only) + FastAPI (REST API + JWT auth)
+In-memory (st.session_state, persistent_vars)	PostgreSQL (users, sessions, chat history, chart metadata/artifacts)
+Local filesystem (uploads/, images/, data_dictionary.json)	Isolated/scoped object or persistent storage + PostgreSQL records
+Direct exec in app process	Isolated sandbox execution + Redis queue + Celery workers
+No task queue or monitoring	Redis (broker/queue) + Celery workers + Flower (monitoring)
+Groq LLM API	Groq LLM API (called from Celery worker / backend)
 
 ## 4. Target architecture
++---------+       +---------------------+       +--------------------+       +------------+
+| Browser | <---> | Streamlit           | <---> | FastAPI            | <---> | PostgreSQL |
++---------+       | (screens only)      |       | (with JWT)         |       +------------+
+                  +---------------------+       +---------+----------+              ^
+                                                          |                         |
+                                                          v                         |
+                                                  +---------------+                 |
+                                                  | Redis (queue) |                 |
+                                                  +-------+-------+                 |
+                                                          |                         |
+                                                          v                         |
+                                                  +---------------+       +------+  |
+                                                  | Celery worker | <---> | Groq |  |
+                                                  | (agent &      |       +------+  |
+                                                  |  sandbox)     |-----------------+
+                                                  +-------+-------+ (saves messages & charts)
+                                                          ^
+                                                          |
+                                                  +---------------+
+                                                  | Flower        |
+                                                  | (monitors)    |
+                                                  +---------------+
 
 ## 5. Key design decisions
+Why PostgreSQL for memory: Moving chat history, session state, and chart/artifact metadata out of process memory and local files into PostgreSQL ensures durability across restarts and container replacements while supporting structured relational queries and ACID consistency across concurrent requests.
+
+Why Celery: Offloading agent runs and Python execution from the web request thread to Celery workers (backed by Redis) prevents slow LLM/analysis jobs from blocking the API or Streamlit UI, enables horizontal worker scaling, and allows centralized monitoring via Flower.
+
+How data isolation works: Every request authenticates via JWT and scopes reads and writes by user/tenant and session ID across API endpoints, database queries, queued jobs, and storage paths—preventing cross-user access to variables, uploaded files, data dictionaries, or generated charts.
+
 
 ## 6. Implementation strategy
+Database: Define the PostgreSQL schema (users, sessions, messages, files, charts/dictionaries) and run migrations with database tests.  
+
+Login: Implement user authentication and JWT issuance/verification in FastAPI with auth and unauthorized-access tests.  
+
+Sessions: Add session management endpoints and database persistence scoped to authenticated users, testing cross-session isolation.  
+
+Agent with history in the database: Load conversation history and scoped context from PostgreSQL and persist assistant/user turns.  
+
+Sandbox: Isolate Python execution in a restricted sandbox environment without direct access to host secrets (.env) or other users' files, testing escape and secret-access attempts. 
+
+Celery: Wire FastAPI to enqueue tasks in Redis for Celery workers to run the agent and sandbox, write messages and charts back to PostgreSQL, and expose worker visibility in Flower.   Frontend: Refactor Streamlit into thin screens communicating with FastAPI via JWT and rendering persisted messages and charts.  
+
+Docker: Containerize all services (Streamlit, FastAPI, Redis, Celery worker, Flower, PostgreSQL) with Compose/orchestration and run end-to-end smoke and restart tests.   
