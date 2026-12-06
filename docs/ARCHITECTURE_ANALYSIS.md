@@ -1,64 +1,23 @@
-# Architecture Analysis Template
+# Architecture Analysis: DataStream AI POC
 
-## Document to Complete: Phase 1 of Exam
+## 1. Current architecture
 
-This document is for you to complete as part of Phase 1: Analysis and Conception.
+## 2. The five risks: experiments and findings
 
-### Current State Analysis
+### Risk 1: Reboot amnesia
 
-Analyze the existing application (`AgenticDataAnalysis`) and document:
+### Risk 2: Multi-user data leak
 
-1. **Current Architecture**
-   - Describe the monolithic Streamlit structure
-   - Identify all components and their dependencies
-   - How is conversation history managed currently?
-   - Where are visualizations stored?
+### Risk 3: Analysis volatility
 
-2. **The 5 Critical Problems** (described in README)
-   - Analyze each problem in your context
-   - Document evidence from the code
-   - Explain impact on production
+### Risk 4: Scalability bottleneck
 
-3. **Technology Stack**
-   - List current technologies
-   - Identify gaps and limitations
+### Risk 5: Unsafe code execution
 
-### Proposed Target Architecture
+## 3. Technology stack (current and target)
 
-Design a modern architecture addressing all problems:
+## 4. Target architecture
 
-1. **Component Diagram**
-   - Draw or describe the relationship between components
-   - Show data flow
-   - Identify separation of concerns
+## 5. Key design decisions
 
-2. **Technology Stack**
-   - FastAPI backend
-   - PostgreSQL with checkpointer
-   - Redis for caching
-   - Celery for async tasks
-   - JWT authentication
-
-3. **Key Design Decisions**
-   - Why PostgreSQL checkpointer for memory?
-   - Why Celery for async processing?
-   - How to ensure data isolation?
-
-### Implementation Strategy
-
-1. **Dependency Order**
-   - What must be done first?
-   - What can be done in parallel?
-   - Critical path analysis
-
-2. **Risk Assessment**
-   - What could go wrong?
-   - How to mitigate?
-
-3. **Success Criteria**
-   - How will you know Phase 1 is complete?
-   - What tests validate the design?
-
----
-
-**This is YOUR analysis. Use this as your design document for implementation.**
+## 6. Implementation strategy
