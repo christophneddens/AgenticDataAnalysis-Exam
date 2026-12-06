@@ -118,3 +118,7 @@ def get_metrics():
 
 
 app.include_router(auth.router)
+from backend.api import datasets, sessions
+
+app.include_router(datasets.router)
+app.include_router(sessions.router)
