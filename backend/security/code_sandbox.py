@@ -1,3 +1,4 @@
+import ast
 import json
 import os
 import resource
@@ -12,6 +13,27 @@ ALLOWED_MODULES = {
     "sklearn",
     "math",
     "statistics",
+}
+
+FORBIDDEN_ATTRS = {
+    "os",
+    "sys",
+    "subprocess",
+    "system",
+    "popen",
+    "environ",
+    "io",
+    "builtins",
+}
+
+FORBIDDEN_NAMES = {
+    "eval",
+    "exec",
+    "open",
+    "compile",
+    "getattr",
+    "globals",
+    "vars",
 }
 
 RUNNER_SCRIPT = """
@@ -48,20 +70,29 @@ safe_builtins = {
     "bool": bool,
     "dict": dict,
     "enumerate": enumerate,
+    "filter": filter,
     "float": float,
     "int": int,
+    "isinstance": isinstance,
     "len": len,
     "list": list,
+    "map": map,
     "max": max,
     "min": min,
     "print": print,
     "range": range,
+    "reversed": reversed,
     "round": round,
     "set": set,
+    "sorted": sorted,
     "str": str,
     "sum": sum,
     "tuple": tuple,
     "zip": zip,
+    "Exception": Exception,
+    "ValueError": ValueError,
+    "KeyError": KeyError,
+    "TypeError": TypeError,
     "__import__": safe_import,
 }
 
@@ -118,6 +149,22 @@ print(json.dumps(result))
 """
 
 
+def _validate_ast(code: str) -> str | None:
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as exc:
+        return f"SyntaxError: {exc}"
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute):
+            if node.attr.startswith("_") or node.attr in FORBIDDEN_ATTRS:
+                return f"Unsafe attribute access '{node.attr}' is not allowed"
+        elif isinstance(node, ast.Name):
+            if node.id in FORBIDDEN_NAMES:
+                return f"Unsafe name '{node.id}' is not allowed"
+    return None
+
+
 def _limit_resources():
     one_gib = 1024 * 1024 * 1024
     resource.setrlimit(resource.RLIMIT_AS, (one_gib, one_gib))
@@ -128,6 +175,15 @@ def run_in_sandbox(
     datasets: dict[str, str] | None = None,
     timeout_seconds: int = 10,
 ) -> dict[str, Any]:
+    ast_error = _validate_ast(code)
+    if ast_error:
+        return {
+            "ok": False,
+            "output": "",
+            "error": ast_error,
+            "figures": [],
+        }
+
     clean_env = {
         "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
         "OPENBLAS_NUM_THREADS": "1",

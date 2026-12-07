@@ -16,6 +16,7 @@ def run_query(session_id: int, user_id: int, query: str) -> dict[str, Any]:
         )
         if not session_obj:
             return {
+                "user_id": user_id,
                 "success": False,
                 "synthesis": "",
                 "error": "Session not found",
@@ -23,6 +24,8 @@ def run_query(session_id: int, user_id: int, query: str) -> dict[str, Any]:
             }
 
         manager = AgentManager()
-        return manager.process_query(query=query, db=db, session_id=session_id)
+        result = manager.process_query(query=query, db=db, session_id=session_id)
+        result["user_id"] = user_id
+        return result
     finally:
         db.close()

@@ -44,8 +44,18 @@ class AnalysisSession(Base):
 
     user = relationship("User", back_populates="sessions")
     dataset = relationship("Dataset", back_populates="sessions")
-    messages = relationship("Message", back_populates="session", cascade="all, delete-orphan")
-    visualizations = relationship("Visualization", back_populates="session", cascade="all, delete-orphan")
+    messages = relationship(
+        "Message",
+        back_populates="session",
+        order_by="Message.id",
+        cascade="all, delete-orphan",
+    )
+    visualizations = relationship(
+        "Visualization",
+        back_populates="session",
+        order_by="Visualization.id",
+        cascade="all, delete-orphan",
+    )
 
 
 class Message(Base):
@@ -53,7 +63,7 @@ class Message(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     session_id = Column(Integer, ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False, index=True)
-    role = Column(String(32), nullable=False)  # "user" or "assistant"
+    role = Column(String(32), nullable=False)
     content = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
 

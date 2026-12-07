@@ -54,7 +54,11 @@ def get_task_status(
     res = AsyncResult(task_id, app=celery_app)
     state = res.state
     if state == "SUCCESS":
-        return TaskStatusResponse(task_id=task_id, status=state, result=res.result)
+        payload = res.result if isinstance(res.result, dict) else {}
+        if payload.get("user_id") != current_user.id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+        clean_result = {k: v for k, v in payload.items() if k != "user_id"}
+        return TaskStatusResponse(task_id=task_id, status=state, result=clean_result)
     if state == "FAILURE":
         return TaskStatusResponse(task_id=task_id, status=state, error=str(res.result))
     return TaskStatusResponse(task_id=task_id, status=state)

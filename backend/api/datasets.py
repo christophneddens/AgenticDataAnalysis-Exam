@@ -1,5 +1,6 @@
 from datetime import datetime
 from pathlib import Path
+import uuid
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
@@ -27,13 +28,17 @@ async def upload_dataset(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    safe_name = Path(file.filename or "upload.csv").name
-    if not safe_name:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid filename")
+    safe_name = Path(file.filename or "").name
+    if not safe_name or not safe_name.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only .csv files are allowed",
+        )
 
     user_dir = BASE_UPLOAD_DIR / f"user_{current_user.id}"
     user_dir.mkdir(parents=True, exist_ok=True)
-    target_path = user_dir / safe_name
+    stored_name = f"{uuid.uuid4().hex}_{safe_name}"
+    target_path = user_dir / stored_name
 
     content = await file.read()
     target_path.write_bytes(content)
