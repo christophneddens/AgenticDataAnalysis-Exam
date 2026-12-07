@@ -1,69 +1,76 @@
-"""
-API tests for FastAPI backend.
-Run with: pytest backend/tests/test_api.py -v
-"""
-import pytest
-import httpx
-from fastapi.testclient import TestClient
-
-# NOTE: Import will work after backend implementation
-# from backend.api.main import app
-# from backend.api.dependencies import get_db
+from backend.tests.conftest import auth_headers
 
 
-@pytest.fixture
-async def client():
-    """Create async client for API testing."""
-    # TODO: Implement after backend creation
-    pass
+def test_health_and_metrics(client):
+    r_health = client.get("/health")
+    assert r_health.status_code == 200
+    assert r_health.json()["status"] == "ok"
+
+    r_metrics = client.get("/metrics")
+    assert r_metrics.status_code == 200
+    assert "requests_total" in r_metrics.json()
 
 
-@pytest.mark.asyncio
-async def test_health_check(client):
-    """Test that health endpoint returns 200."""
-    pytest.skip("Backend not implemented yet - students will complete this")
+def test_auth_register_login_and_me(client):
+    r_unauth = client.get("/api/auth/me")
+    assert r_unauth.status_code == 401
+
+    reg = client.post("/api/auth/register", json={"username": "alice", "password": "Password123!"})
+    assert reg.status_code == 201
+    body = reg.json()
+    assert body["username"] == "alice"
+    assert "hashed_password" not in body
+
+    dup = client.post("/api/auth/register", json={"username": "alice", "password": "Password123!"})
+    assert dup.status_code == 400
+
+    bad_login = client.post("/api/auth/login", data={"username": "alice", "password": "wrong"})
+    assert bad_login.status_code == 401
+
+    login = client.post("/api/auth/login", data={"username": "alice", "password": "Password123!"})
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    me = client.get("/api/auth/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["username"] == "alice"
 
 
-@pytest.mark.asyncio
-async def test_auth_register(client):
-    """
-    Test: User registration endpoint
-    Expected: User created with hashed password
-    """
-    pytest.skip("Backend not implemented yet - students will complete this")
+def test_dataset_and_session_isolation(client):
+    h_a = auth_headers(client, "user_a")
+    h_b = auth_headers(client, "user_b")
 
+    bad_ext = client.post(
+        "/api/datasets/upload",
+        files={"file": ("notes.txt", b"hello", "text/plain")},
+        headers=h_a,
+    )
+    assert bad_ext.status_code == 400
 
-@pytest.mark.asyncio
-async def test_auth_login(client):
-    """
-    Test: User login endpoint
-    Expected: JWT token returned
-    """
-    pytest.skip("Backend not implemented yet - students will complete this")
+    up = client.post(
+        "/api/datasets/upload",
+        files={"file": ("sample.csv", b"a,b\n1,2\n3,4\n", "text/csv")},
+        headers=h_a,
+    )
+    assert up.status_code == 201
+    ds_id = up.json()["id"]
 
+    assert len(client.get("/api/datasets", headers=h_a).json()) == 1
+    assert len(client.get("/api/datasets", headers=h_b).json()) == 0
+    assert client.get(f"/api/datasets/{ds_id}", headers=h_b).status_code == 404
 
-@pytest.mark.asyncio
-async def test_upload_dataset(client):
-    """
-    Test: Dataset upload endpoint
-    Expected: Dataset saved and metadata returned
-    """
-    pytest.skip("Backend not implemented yet - students will complete this")
+    s_res = client.post(
+        "/api/sessions",
+        json={"title": "A Session", "dataset_id": ds_id},
+        headers=h_a,
+    )
+    assert s_res.status_code == 201
+    sess_id = s_res.json()["id"]
 
-
-@pytest.mark.asyncio
-async def test_analysis_session(client):
-    """
-    Test: Analysis session creation and querying
-    Expected: Session persists across requests
-    """
-    pytest.skip("Backend not implemented yet - students will complete this")
-
-
-@pytest.mark.security
-async def test_unauthorized_access(client):
-    """
-    Test: Unauthorized access attempt
-    Expected: 401 Unauthorized returned
-    """
-    pytest.skip("Backend not implemented yet - students will complete this")
+    assert client.get(f"/api/sessions/{sess_id}", headers=h_a).status_code == 200
+    assert client.get(f"/api/sessions/{sess_id}", headers=h_b).status_code == 404
+    assert client.post(
+        f"/api/sessions/{sess_id}/query",
+        json={"query": "summarize"},
+        headers=h_b,
+    ).status_code == 404
