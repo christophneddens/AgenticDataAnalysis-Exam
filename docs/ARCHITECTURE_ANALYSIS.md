@@ -84,3 +84,12 @@ Success criteria:
 - All `pytest backend/tests` suites pass with `>= 70%` coverage in Docker.
 - `docker compose up -d --build` brings up `postgres`, `redis`, `backend`, `worker`, `flower`, and `frontend` with healthy status.
 - Multi-user isolation (`404` on foreign resources), persistence across restarts, and sandbox attack blocking all work end-to-end.
+
+## 7. Phase 2 design & security rationale
+
+- **FastAPI vs. Streamlit backend:** Streamlit is stateful per browser WebSocket session and couples UI rendering to execution, which prevents horizontal scaling and clean multi-tenant API boundaries. FastAPI provides a stateless REST API that scales horizontally across workers while keeping PostgreSQL and Redis as the single source of truth.
+- **CORS configuration (FRONTEND_URL instead of *):** Browsers enforce Same-Origin Policy on cross-origin requests from `http://localhost:8501` to `http://localhost:8000`. Using allow_origins=["*"] with allow_credentials=True is unsafe and rejected by browsers for credentialed requests, so CORS explicitly restricts origins to FRONTEND_URL.
+- **Global exception handler:** Uncaught server exceptions return a generic JSON 500 payload (`{"detail": "Internal server error", "request_id": ...}`) instead of Python tracebacks, preventing internal file paths, SQL details, or library versions from leaking to clients while allowing log correlation via X-Request-ID.
+- **Structured logging:** Emitting JSON logs (request_id, method, path, status, duration_ms, error_type) makes logs machine-parseable for log aggregators, latency percentiles, and incident debugging across distributed containers (backend and worker).
+- **Password hashing:** Storing plaintext passwords exposes user credentials immediately if the database or a backup is leaked (and compromises users who reuse passwords). Passwords are hashed with bcrypt (salted one-way hash); the stored hash cannot be reversed or submitted directly as a password to log in because the login endpoint hashes the candidate password and compares digests.
+- **JWT expiry:** Tokens without expiration grant permanent access if leaked via XSS, logs, or shared machines. Short-lived access tokens (JWT_EXPIRE_MINUTES=60, i.e., 1 hour) limit the exposure window of a stolen token, while refresh tokens (stored/rotated securely) can be added when longer sessions without re-login are needed.

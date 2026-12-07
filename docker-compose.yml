@@ -90,6 +90,7 @@ services:
     command: ["celery", "-A", "backend.worker.celery_app", "flower", "--port=5555"]
     environment:
       REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     ports:
       - "5555:5555"
     depends_on:

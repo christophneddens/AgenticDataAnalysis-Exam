@@ -10,6 +10,8 @@ if "token" not in st.session_state:
     st.session_state.token = None
 if "active_session_id" not in st.session_state:
     st.session_state.active_session_id = None
+if "last_error" not in st.session_state:
+    st.session_state.last_error = None
 
 client = ApiClient(token=st.session_state.token)
 
@@ -26,6 +28,7 @@ if not st.session_state.token:
                 try:
                     token = client.login(username, password)
                     st.session_state.token = token
+                    st.session_state.last_error = None
                     st.rerun()
                 except httpx.HTTPError as exc:
                     st.error(f"Login failed: {exc}")
@@ -48,6 +51,7 @@ with st.sidebar:
     if st.button("Logout"):
         st.session_state.token = None
         st.session_state.active_session_id = None
+        st.session_state.last_error = None
         st.rerun()
 
     st.subheader("Upload CSV")
@@ -77,6 +81,7 @@ with st.sidebar:
         try:
             created = client.create_session(title=new_title, dataset_id=selected_ds_id)
             st.session_state.active_session_id = created["id"]
+            st.session_state.last_error = None
             st.rerun()
         except httpx.HTTPError as exc:
             st.error(f"Could not create session: {exc}")
@@ -92,9 +97,14 @@ with st.sidebar:
         label = f"{s['title']} (#{s['id']})"
         if st.button(label, key=f"sess_{s['id']}", use_container_width=True):
             st.session_state.active_session_id = s["id"]
+            st.session_state.last_error = None
             st.rerun()
 
 st.title("Data Analysis Chat")
+
+if st.session_state.last_error:
+    st.error(st.session_state.last_error)
+    st.session_state.last_error = None
 
 session_id = st.session_state.active_session_id
 if not session_id and sessions:
@@ -130,16 +140,26 @@ if prompt:
     try:
         enqueued = client.submit_query(session_id=session_id, query=prompt)
         task_id = enqueued["task_id"]
+        deadline = time.monotonic() + 120.0
+        state = "PENDING"
+        task_info = {}
         with st.spinner("Running analysis..."):
-            while True:
+            while time.monotonic() < deadline:
                 task_info = client.get_task(task_id)
                 state = task_info.get("status")
                 if state in {"SUCCESS", "FAILURE"}:
                     break
                 time.sleep(1.0)
 
-        if state == "FAILURE":
-            st.error(f"Task failed: {task_info.get('error')}")
+        if state not in {"SUCCESS", "FAILURE"}:
+            st.session_state.last_error = "Analysis timed out after 120 seconds."
+        elif state == "FAILURE":
+            st.session_state.last_error = f"Task failed: {task_info.get('error') or 'Unknown worker error'}"
+        else:
+            result = task_info.get("result") or {}
+            if result.get("success") is False:
+                st.session_state.last_error = f"Analysis failed: {result.get('error') or 'Agent execution error'}"
         st.rerun()
     except httpx.HTTPError as exc:
-        st.error(f"Query request failed: {exc}")
+        st.session_state.last_error = f"Query request failed: {exc}"
+        st.rerun()
