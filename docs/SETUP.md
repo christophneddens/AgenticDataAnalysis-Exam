@@ -10,7 +10,7 @@ Create a local .env file from .env.example (never commit .env):
 
     cp .env.example .env
 
-Set LLM_API_KEY, LLM_API_BASE (`https://api.groq.com/openai/v1`), LLM_MODEL (`llama-3.3-70b-versatile`), POSTGRES_PASSWORD, and JWT_SECRET (`openssl rand -hex 32`).
+Set LLM_API_KEY, LLM_API_BASE (https://api.groq.com/openai/v1), LLM_MODEL (openai/gpt-oss-20b), POSTGRES_PASSWORD, and JWT_SECRET (openssl rand -hex 32).
 
 ## 2. Run Full Stack with Docker Compose
 

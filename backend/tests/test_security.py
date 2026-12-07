@@ -1,4 +1,5 @@
 from backend.security.code_sandbox import run_in_sandbox
+from backend.tests.conftest import auth_headers
 
 
 def test_sandbox_blocks_dangerous_imports_and_escapes():
@@ -39,3 +40,17 @@ print("pred:", round(float(model.predict([[4]])[0]), 1))
     res = run_in_sandbox(code)
     assert res["ok"] is True, res
     assert "pred: 8.0" in res["output"]
+
+
+def test_sql_injection_payloads_handled_safely(client):
+    sqli_payload = "' OR '1'='1' --"
+    bad_login = client.post("/api/auth/login", data={"username": sqli_payload, "password": "x"})
+    assert bad_login.status_code == 401
+
+    reg = client.post("/api/auth/register", json={"username": sqli_payload, "password": "Password123!"})
+    assert reg.status_code == 201
+    assert reg.json()["username"] == sqli_payload
+
+    headers = auth_headers(client, "sqli_tester")
+    bad_id = client.get("/api/sessions/1 OR 1=1", headers=headers)
+    assert bad_id.status_code == 422

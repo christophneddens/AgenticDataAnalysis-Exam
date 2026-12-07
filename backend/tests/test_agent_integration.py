@@ -51,3 +51,41 @@ def test_agent_manager_processes_query_and_persists_history(test_db_session, tmp
     assert len(history) == 2
     assert history[0].content == "What is the mean age?"
     assert history[1].content == "The mean age is 35.0."
+
+
+def test_agent_alice_memory_and_sandbox_block_in_loop(test_db_session):
+    db, _ = test_db_session
+    user = User(username="alice_user", hashed_password="hashed_password")
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    sess = AnalysisSession(user_id=user.id, title="Alice Session")
+    db.add(sess)
+    db.commit()
+    db.refresh(sess)
+
+    fake_llm = ToolCapableFakeLLM(
+        messages=iter([
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "execute_python",
+                        "args": {"code": "import os"},
+                        "id": "call_blocked_os",
+                    }
+                ],
+            ),
+            AIMessage(content="Nice to meet you, Alice!"),
+        ])
+    )
+
+    mgr1 = AgentManager(llm=fake_llm)
+    res = mgr1.process_query(query="My name is Alice.", db=db, session_id=sess.id)
+    assert res["success"] is True
+    assert "Alice" in res["synthesis"]
+
+    mgr2 = AgentManager(llm=ToolCapableFakeLLM(messages=iter([AIMessage(content="Your name is Alice.")])))
+    history = mgr2._load_history(db, sess.id)
+    assert any("Alice" in m.content for m in history)
