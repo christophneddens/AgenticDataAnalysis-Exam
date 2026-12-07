@@ -1,5 +1,7 @@
 import json
 import os
+from pathlib import Path
+import pandas as pd
 from typing import Any
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
@@ -63,7 +65,7 @@ class AgentManager:
         )
         if not ds:
             return {}
-        return {ds.filename: ds.file_path}
+        return {Path(ds.filename).stem: ds.file_path}
 
     def process_query(
         self,
@@ -84,6 +86,21 @@ class AgentManager:
         dataset_paths = context if context is not None else self._get_dataset_paths(db, session_obj)
         collected_figures: list[str] = []
 
+        if dataset_paths:
+            lines = []
+            for name, path in dataset_paths.items():
+                try:
+                    cols = ", ".join(pd.read_csv(path, nrows=0).columns)
+                except Exception:
+                    cols = "unknown"
+                lines.append(f"- datasets['{name}'] with columns: {cols}")
+            dataset_note = "Datasets in this session:\n" + "\n".join(lines)
+            if len(dataset_paths) == 1:
+                dataset_note += "\nThe only dataset is also available as `df`."
+        else:
+            dataset_note = "No dataset is attached to this session."
+        system_prompt = SYSTEM_PROMPT + "\n\n" + dataset_note
+
         @tool
         def execute_python(code: str) -> str:
             """Execute Python data analysis code in a sandbox and return stdout/errors."""
@@ -95,11 +112,11 @@ class AgentManager:
             out = res.get("output", "").strip()
             return out if out else "Code executed successfully (no stdout)."
 
-        llm_with_tools = self.llm.bind_tools([execute_python])
+        llm_with_tools = self.llm.bind_tools([execute_python]).with_retry(stop_after_attempt=3)
         tools_by_name = {"execute_python": execute_python}
 
         def agent_node(state: AgentState) -> dict[str, Any]:
-            msgs = [SystemMessage(content=SYSTEM_PROMPT), *state["messages"]]
+            msgs = [SystemMessage(content=system_prompt), *state["messages"]]
             response = llm_with_tools.invoke(msgs)
             return {"messages": [response]}
 
