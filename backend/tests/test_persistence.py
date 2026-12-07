@@ -1,8 +1,13 @@
 import pandas as pd
 from backend.tests.conftest import auth_headers
+from backend.worker.celery_app import celery_app
 
 
 def test_query_persists_messages_and_chart_across_reload(client, tmp_path):
+    celery_app.conf.task_always_eager = True
+    celery_app.conf.task_eager_propagates = False
+    celery_app.conf.task_store_eager_result = True
+
     headers = auth_headers(client, "persister")
     csv_path = tmp_path / "metrics.csv"
     pd.DataFrame({"x": [1, 2, 3], "y": [10, 20, 30]}).to_csv(csv_path, index=False)
