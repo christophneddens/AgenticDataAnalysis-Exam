@@ -32,7 +32,7 @@ def test_agent_manager_processes_query_and_persists_history(test_db_session, tmp
                 tool_calls=[
                     {
                         "name": "execute_python",
-                        "args": {"code": "print('mean_age:', round(df['age'].mean(), 1))"},
+                        "args": {"thought": "Run the code.", "code": "print('mean_age:', round(df['age'].mean(), 1))"},
                         "id": "call_census",
                     }
                 ],
@@ -72,7 +72,7 @@ def test_agent_alice_memory_and_sandbox_block_in_loop(test_db_session):
                 tool_calls=[
                     {
                         "name": "execute_python",
-                        "args": {"code": "import os"},
+                        "args": {"thought": "Run the code.", "code": "import os"},
                         "id": "call_blocked_os",
                     }
                 ],

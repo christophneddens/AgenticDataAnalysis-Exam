@@ -27,12 +27,12 @@ class AgentState(TypedDict):
 def _build_llm() -> ChatOpenAI:
     api_key = os.environ.get("LLM_API_KEY") or os.environ.get("GROQ_API_KEY") or ""
     base_url = os.environ.get("LLM_API_BASE", "https://api.groq.com/openai/v1")
-    model = os.environ.get("LLM_MODEL", "llama-3.3-70b-versatile")
+    model = os.environ.get("LLM_MODEL", "openai/gpt-oss-20b")
     return ChatOpenAI(
         model=model,
         api_key=api_key,
         base_url=base_url,
-        temperature=0,
+        temperature=0.3,
     )
 
 
@@ -102,8 +102,8 @@ class AgentManager:
         system_prompt = SYSTEM_PROMPT + "\n\n" + dataset_note
 
         @tool
-        def execute_python(code: str) -> str:
-            """Execute Python data analysis code in a sandbox and return stdout/errors."""
+        def execute_python(thought: str, code: str) -> str:
+            """Execute Python data analysis code in a sandbox and return stdout/errors. thought: one short sentence on what the code does. code: the Python code to run."""
             res = run_in_sandbox(code=code, datasets=dataset_paths)
             for fig_json in res.get("figures", []):
                 collected_figures.append(fig_json)

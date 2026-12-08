@@ -68,7 +68,7 @@ def client(test_db_session, monkeypatch):
                     {
                         "name": "execute_python",
                         "args": {
-                            "code": "import plotly.graph_objects as go\nprint('rows:', len(df))\nfig = go.Figure(data=[go.Bar(y=[1, 2, 3])])\nsave_fig(fig)"
+                            "thought": "Run the code.", "code": "import plotly.graph_objects as go\nprint('rows:', len(df))\nfig = go.Figure(data=[go.Bar(y=[1, 2, 3])])\nsave_fig(fig)"
                         },
                         "id": "call_1",
                     }
