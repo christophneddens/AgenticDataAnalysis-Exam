@@ -1,0 +1,28 @@
+Agentic Data Analysis Platform - exam submission
+Christoph Neddens
+Code on GitHub: https://github.com/christophneddens/AgenticDataAnalysis-Exam (branch main)
+
+CONTENTS
+- backend/     FastAPI API, LangGraph agent, Celery worker, code sandbox, database models, tests
+- frontend/    Streamlit app that talks to the API
+- docs/        ARCHITECTURE_ANALYSIS.md (Phase 1 analysis), ARCHITECTURE.md, API.md, SETUP.md
+- docker-compose.yml, Dockerfile.backend, Dockerfile.frontend
+- .env.example template for all settings (no real secrets are included)
+- proof-of-deployment.txt  "docker compose ps" and the /health answer from my VM
+- test-results.txt         pytest run inside the backend container (10 passed)
+- Pages/, data_analysis_streamlit_app.py  the original POC, kept for comparison
+
+HOW TO RUN
+1. cp .env.example .env, then set LLM_API_KEY (Groq), POSTGRES_PASSWORD and JWT_SECRET (openssl rand -hex 32)
+2. docker compose up -d --build
+3. UI: http://localhost:8501   API docs: http://localhost:8000/docs   Flower: http://localhost:5555
+4. In the UI: register, log in, upload a CSV, pick it under "Dataset for new session", create a session, ask questions
+5. Tests: docker compose exec -T backend pytest backend/tests --cov=backend --cov-report=term-missing
+
+NOTES
+- The tests use a fake LLM, so they need no API key and give the same result every time.
+- User code runs in a separate Python process with a time limit, a memory limit, a whitelist of imports and a blocklist of dangerous names. I did not use RestrictedPython.
+- The tables are created with SQLAlchemy create_all at start-up. There are no Alembic migrations.
+- The chat history is stored in PostgreSQL; the agent uses no LangGraph checkpointer.
+- LLM: Groq, model openai/gpt-oss-20b. The tool asks for a short "thought" before the code; without it, gpt-oss often sent bare Python and Groq rejected the call (400 tool_use_failed).
+- I used Claude (an AI assistant) to review my code and to debug specific issues, as the brief allows.

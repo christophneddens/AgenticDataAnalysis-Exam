@@ -1,0 +1,67 @@
+/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /app
+plugins: asyncio-1.5.0, anyio-4.16.0, cov-7.1.0, langsmith-0.16.9
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 10 items
+
+backend/tests/test_agent_integration.py ..                               [ 20%]
+backend/tests/test_api.py ...                                            [ 50%]
+backend/tests/test_persistence.py .                                      [ 60%]
+backend/tests/test_security.py ....                                      [100%]
+
+=============================== warnings summary ===============================
+backend/api/main.py:43
+  /app/backend/api/main.py:43: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+../usr/local/lib/python3.12/site-packages/fastapi/applications.py:5039
+  /usr/local/lib/python3.12/site-packages/fastapi/applications.py:5039: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name                                      Stmts   Miss  Cover   Missing
+-----------------------------------------------------------------------
+backend/__init__.py                           0      0   100%
+backend/agents/__init__.py                    0      0   100%
+backend/agents/agent_manager.py             118     13    89%   28-31, 67, 79, 94-95, 129, 159, 180-182
+backend/api/__init__.py                       0      0   100%
+backend/api/auth.py                          68      4    94%   68, 70-71, 75
+backend/api/datasets.py                      43      1    98%   78
+backend/api/main.py                          65     12    82%   59-70, 75, 91-105
+backend/api/sessions.py                      55      2    96%   65, 83
+backend/api/tasks.py                         40      3    92%   62-64
+backend/db/__init__.py                        0      0   100%
+backend/db/database.py                       12      4    67%   13-17
+backend/db/models.py                         49      0   100%
+backend/security/__init__.py                  0      0   100%
+backend/security/code_sandbox.py             45      8    82%   155-156, 169-170, 216-217, 227-228
+backend/tests/__init__.py                     0      0   100%
+backend/tests/conftest.py                    60      0   100%
+backend/tests/test_agent_integration.py      49      0   100%
+backend/tests/test_api.py                    43      0   100%
+backend/tests/test_persistence.py            34      0   100%
+backend/tests/test_security.py               28      0   100%
+backend/worker/__init__.py                    0      0   100%
+backend/worker/celery_app.py                  5      0   100%
+backend/worker/tasks.py                      17      1    94%   18
+-----------------------------------------------------------------------
+TOTAL                                       731     48    93%
+======================= 10 passed, 2 warnings in 18.75s ========================

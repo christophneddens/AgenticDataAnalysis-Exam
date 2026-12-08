@@ -1,0 +1,8 @@
+NAME                                  IMAGE                               COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+agenticdataanalysis-exam-backend-1    agenticdataanalysis-exam-backend    "uvicorn backend.api…"   backend    15 minutes ago   Up 15 minutes (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+agenticdataanalysis-exam-flower-1     agenticdataanalysis-exam-flower     "celery -A backend.w…"   flower     15 minutes ago   Up 15 minutes (healthy)   0.0.0.0:5555->5555/tcp, [::]:5555->5555/tcp, 8000/tcp
+agenticdataanalysis-exam-frontend-1   agenticdataanalysis-exam-frontend   "streamlit run front…"   frontend   23 hours ago     Up 15 minutes (healthy)   0.0.0.0:8501->8501/tcp, [::]:8501->8501/tcp
+agenticdataanalysis-exam-postgres-1   postgres:16                         "docker-entrypoint.s…"   postgres   2 days ago       Up 15 minutes (healthy)   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+agenticdataanalysis-exam-redis-1      redis:7                             "docker-entrypoint.s…"   redis      2 days ago       Up 15 minutes (healthy)   0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
+agenticdataanalysis-exam-worker-1     agenticdataanalysis-exam-worker     "celery -A backend.w…"   worker     15 minutes ago   Up 15 minutes (healthy)   8000/tcp
+{"status":"ok"}
